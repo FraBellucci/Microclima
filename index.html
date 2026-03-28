@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Porta la Temperatura a 22°</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 800px;
+            height: 550px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 16px 24px 12px 24px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Intro */
+        #intro-screen {
+            position: absolute;
+            inset: 0;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 32px 40px;
+            text-align: center;
+            z-index: 999;
+        }
+        .intro-icon { font-size: 48px; line-height: 1; }
+        .intro-title { font-size: 20px; font-weight: bold; color: #2c3e50; line-height: 1.3em; }
+        .intro-desc { font-size: 13px; color: #34495e; line-height: 1.6em; max-width: 560px; }
+        .intro-rules {
+            background: #fff4f2;
+            border-left: 4px solid #fc4a1a;
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 12px;
+            color: #34495e;
+            line-height: 1.7em;
+            text-align: left;
+            max-width: 560px;
+            width: 100%;
+        }
+        .btn-start {
+            margin-top: 6px;
+            padding: 11px 36px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #fc4a1a;
+            color: white;
+            transition: background 0.2s;
+        }
+        .btn-start:hover { background: #e03d10; }
+
+        .header {
+            text-align: center;
+            margin-bottom: 4px;
+        }
+        h1 { font-size: 17px; color: #2c3e50; margin-bottom: 1px; line-height: 1.2em; }
+        .subtitle { font-size: 11px; color: #7f8c8d; line-height: 1.2em; }
+
+        /* Layout principale */
+        .game-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        /* Colonne azioni */
+        .col-actions {
+            width: 220px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 8px 10px;
+            font-size: 11px;
+            line-height: 1.3em;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            color: #2c3e50;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .action-btn:hover:not(:disabled) {
+            border-color: #fc4a1a;
+            background: #fff4f2;
+            transform: scale(1.02);
+        }
+        .action-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .action-btn.used-1 { border-color: #f39c12; background: #fef9f0; }
+        .action-btn.used-2 { opacity: 0.4; cursor: not-allowed; }
+        .action-btn .btn-icon { font-size: 14px; flex-shrink: 0; }
+        .uses-left {
+            margin-left: auto;
+            font-size: 10px;
+            color: #bdc3c7;
+            flex-shrink: 0;
+        }
+
+        /* Area termometro centrale */
+        .thermometer-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .temp-display {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c3e50;
+            line-height: 1;
+            transition: color 0.4s;
+        }
+        .temp-display.hot { color: #e74c3c; }
+        .temp-display.ok  { color: #27ae60; }
+        .temp-display.cold { color: #2980b9; }
+
+        .temp-label {
+            font-size: 11px;
+            color: #7f8c8d;
+            margin-top: -4px;
+        }
+
+        /* Termometro SVG */
+        .thermo-wrap {
+            position: relative;
+            width: 60px;
+            height: 280px;
+        }
+        #thermo-svg {
+            width: 60px;
+            height: 280px;
+        }
+
+        /* Linea obiettivo */
+        .target-label {
+            font-size: 10px;
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        /* Feedback */
+        .feedback-box {
+            font-size: 11px;
+            line-height: 1.4em;
+            color: #2c3e50;
+            text-align: center;
+            min-height: 32px;
+            max-width: 130px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+        .feedback-box.good { background: #eafaf1; border-color: #27ae60; color: #1e8449; }
+        .feedback-box.bad  { background: #fdf2f2; border-color: #e74c3c; color: #922b21; }
+        .feedback-box.warn { background: #fef9f0; border-color: #f39c12; color: #784212; }
+
+        /* Overlay vittoria/sconfitta */
+        #overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0.96);
+            border-radius: 12px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            text-align: center;
+            padding: 32px;
+            z-index: 100;
+        }
+        #overlay.show { display: flex; }
+        .overlay-icon { font-size: 52px; }
+        .overlay-title { font-size: 20px; font-weight: bold; color: #2c3e50; }
+        .overlay-msg { font-size: 12px; color: #34495e; line-height: 1.6em; max-width: 500px; }
+        .btn-retry {
+            padding: 10px 30px;
+            font-size: 13px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #fc4a1a;
+            color: white;
+            transition: background 0.2s;
+        }
+        .btn-retry:hover { background: #e03d10; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Intro -->
+    <div id="intro-screen">
+        <div class="intro-icon">🌡️</div>
+        <div class="intro-title">Porta la Temperatura a 22°C</div>
+        <div class="intro-desc">
+            Il bar è a 35°C — troppo caldo per lavorare in sicurezza. Devi riportare la temperatura a 22°C scegliendo le azioni giuste. Attenzione: alcune soluzioni sembrano corrette ma peggiorano la situazione.
+        </div>
+        <div class="intro-rules">
+            <strong>Come funziona:</strong><br>
+            🌡️ Il termometro parte da 35°C — devi arrivare a 22°C<br>
+            🖱️ Clicca le azioni a sinistra e destra per modificare la temperatura<br>
+            ⚠️ Ogni azione è usabile al massimo 2 volte<br>
+            💀 Se superi 38°C è game over — se arrivi a 22°C hai vinto!
+        </div>
+        <button class="btn-start" onclick="startGame()">Inizia l'esercizio →</button>
+    </div>
+
+    <div class="header">
+        <h1>🌡️ Porta la Temperatura a 22°C</h1>
+        <div class="subtitle">Scegli le azioni giuste — alcune sembrano corrette ma peggiorano la situazione</div>
+    </div>
+
+    <div class="game-area">
+
+        <!-- Colonna sinistra -->
+        <div class="col-actions" id="col-left"></div>
+
+        <!-- Termometro centrale -->
+        <div class="thermometer-area">
+            <div class="temp-display hot" id="temp-display">35°C</div>
+            <div class="temp-label">temperatura attuale</div>
+
+            <div class="thermo-wrap">
+                <svg id="thermo-svg" viewBox="0 0 60 280" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Tubo termometro -->
+                    <rect x="22" y="10" width="16" height="210" rx="8" fill="#f0f0f0" stroke="#ccc" stroke-width="1.5"/>
+                    <!-- Linea obiettivo 22° -->
+                    <line x1="15" y1="89" x2="45" y2="89" stroke="#27ae60" stroke-width="1.5" stroke-dasharray="3,2"/>
+                    <!-- Mercurio -->
+                    <rect id="mercury" x="24" y="10" width="12" height="210" rx="6" fill="#e74c3c"/>
+                    <!-- Bulbo -->
+                    <circle cx="30" cy="240" r="18" fill="#e74c3c" stroke="#ccc" stroke-width="1.5"/>
+                    <!-- Tacche temperatura -->
+                    <line x1="38" y1="10"  x2="44" y2="10"  stroke="#999" stroke-width="1"/> <!-- 38° -->
+                    <line x1="38" y1="89"  x2="44" y2="89"  stroke="#27ae60" stroke-width="1.5"/> <!-- 22° -->
+                    <line x1="38" y1="210" x2="44" y2="210" stroke="#999" stroke-width="1"/> <!-- 0° -->
+                    <!-- Label tacche -->
+                    <text x="46" y="13"  font-size="8" fill="#e74c3c" font-family="Arial">38°</text>
+                    <text x="46" y="92"  font-size="8" fill="#27ae60" font-family="Arial" font-weight="bold">22°</text>
+                    <text x="46" y="213" font-size="8" fill="#999" font-family="Arial">0°</text>
+                </svg>
+            </div>
+
+            <div class="target-label">🎯 obiettivo: 22°C</div>
+            <div class="feedback-box" id="feedback-box">Scegli un'azione...</div>
+        </div>
+
+        <!-- Colonna destra -->
+        <div class="col-actions" id="col-right"></div>
+
+    </div>
+
+    <!-- Overlay vittoria/sconfitta -->
+    <div id="overlay">
+        <div class="overlay-icon" id="overlay-icon"></div>
+        <div class="overlay-title" id="overlay-title"></div>
+        <div class="overlay-msg" id="overlay-msg"></div>
+        <button class="btn-retry" onclick="location.reload()">Riprova</button>
+    </div>
+
+</div>
+
+<script>
+    function startGame() {
+        document.getElementById('intro-screen').style.display = 'none';
+    }
+
+    // Temperatura: range 0-38, obiettivo 22
+    // Termometro SVG: y=10 → 38°, y=210 → 0° → scala: (38-T)/(38-0) * 200 + 10
+    const TEMP_MIN = 0;
+    const TEMP_MAX = 38;
+    const TEMP_TARGET = 22;
+    const TEMP_GAMEOVER = 38;
+
+    let currentTemp = 35;
+    let gameOver = false;
+
+    const actions = [
+        // Sinistra
+        {
+            id: 'acqua', side: 'left', icon: '💧', label: 'Bevi acqua fresca',
+            effect: -1, maxUses: 2,
+            feedback: { type: 'good', text: '✅ Bere acqua fresca aiuta il corpo a regolare la temperatura interna.' }
+        },
+        {
+            id: 'te_caldo', side: 'left', icon: '☕', label: 'Bevi un tè caldo',
+            effect: +2, maxUses: 2,
+            feedback: { type: 'bad', text: '❌ Il tè caldo alza la temperatura corporea — peggiora la situazione!' }
+        },
+        {
+            id: 'polsi', side: 'left', icon: '🤲', label: 'Sciacqua i polsi con acqua fresca',
+            effect: -1, maxUses: 2,
+            feedback: { type: 'good', text: '✅ I polsi hanno vasi sanguigni vicini alla pelle — raffrescarli aiuta tutto il corpo.' }
+        },
+        {
+            id: 'finestre', side: 'left', icon: '🪟', label: 'Apri le finestre',
+            effect: -2, maxUses: 2,
+            feedback: { type: 'good', text: '✅ Aprire le finestre favorisce la ventilazione e abbassa la temperatura del locale.' }
+        },
+        {
+            id: 'cond22', side: 'left', icon: '❄️', label: 'Accendi condizionatore a 22°',
+            effect: -3, maxUses: 2,
+            feedback: { type: 'good', text: '✅ Impostare il condizionatore a 22° è la soluzione ideale — né troppo freddo né troppo caldo.' }
+        },
+        // Destra
+        {
+            id: 'cond18', side: 'right', icon: '🥶', label: 'Accendi condizionatore a 18°',
+            effect: -1, maxUses: 2,
+            feedback: { type: 'warn', text: '⚠️ 18° provoca uno sbalzo termico eccessivo — rischio crampi muscolari e colpo di freddo. Effetto limitato.' }
+        },
+        {
+            id: 'porte', side: 'right', icon: '🚪', label: 'Chiudi le porte',
+            effect: -1, maxUses: 2,
+            feedback: { type: 'good', text: '✅ Chiudere le porte isola il locale dal caldo esterno e aiuta a mantenere la temperatura.' }
+        },
+        {
+            id: 'ghiaccio', side: 'right', icon: '🧊', label: 'Metti ghiaccio sul collo',
+            effect: +1, maxUses: 2,
+            feedback: { type: 'bad', text: '❌ Il ghiaccio diretto causa vasocostrizione — il corpo reagisce aumentando la temperatura interna!' }
+        },
+        {
+            id: 'risc24', side: 'right', icon: '🔥', label: 'Accendi riscaldamento a 24°',
+            effect: +4, maxUses: 2,
+            feedback: { type: 'bad', text: '❌ Accendere il riscaldamento con 35°C nel locale è pericoloso — la temperatura sale ulteriormente!' }
+        },
+        {
+            id: 'risc28', side: 'right', icon: '🌋', label: 'Accendi riscaldamento a 28°',
+            effect: +6, maxUses: 2,
+            feedback: { type: 'bad', text: '❌ Riscaldamento a 28° con 35°C di partenza — rischio malore immediato per il lavoratore!' }
+        },
+    ];
+
+    // Stato usi
+    const uses = {};
+    actions.forEach(a => uses[a.id] = 0);
+
+    function tempToY(t) {
+        // y=10 → 38°, y=210 → 0°
+        return 10 + (TEMP_MAX - t) / TEMP_MAX * 200;
+    }
+
+    function updateThermometer(temp) {
+        const mercury = document.getElementById('mercury');
+        const display = document.getElementById('temp-display');
+        const y = tempToY(temp);
+        const height = 210 - y + 10; // da y fino a y=210
+        mercury.setAttribute('y', y);
+        mercury.setAttribute('height', Math.max(0, 210 - y));
+
+        display.textContent = temp + '°C';
+        display.className = 'temp-display';
+        if (temp <= 22) display.classList.add('ok');
+        else if (temp >= 35) display.classList.add('hot');
+        else display.classList.add('warn');
+
+        // Colore mercurio
+        let col = '#e74c3c';
+        if (temp <= 22) col = '#27ae60';
+        else if (temp <= 28) col = '#f39c12';
+        mercury.setAttribute('fill', col);
+        document.querySelector('circle').setAttribute('fill', col);
+    }
+
+    function showFeedback(fb) {
+        const box = document.getElementById('feedback-box');
+        box.textContent = fb.text;
+        box.className = 'feedback-box ' + fb.type;
+    }
+
+    function checkEnd() {
+        if (currentTemp <= TEMP_TARGET) {
+            showOverlay(true);
+            return true;
+        }
+        if (currentTemp >= TEMP_GAMEOVER) {
+            showOverlay(false);
+            return true;
+        }
+        return false;
+    }
+
+    function showOverlay(win) {
+        gameOver = true;
+        const overlay = document.getElementById('overlay');
+        overlay.classList.add('show');
+        if (win) {
+            document.getElementById('overlay-icon').textContent = '🎉';
+            document.getElementById('overlay-title').textContent = 'Temperatura stabilizzata a 22°C!';
+            document.getElementById('overlay-msg').textContent =
+                'Ottimo lavoro! Hai scelto le azioni giuste per riportare il locale a una temperatura sicura e confortevole. Ricorda: condizionatore a 22°, ventilazione, idratazione — queste sono le soluzioni corrette per il microclima da lavoro.';
+        } else {
+            document.getElementById('overlay-icon').textContent = '😵';
+            document.getElementById('overlay-title').textContent = 'Temperatura fuori controllo!';
+            document.getElementById('overlay-msg').textContent =
+                'La temperatura ha raggiunto i 38°C — rischio malore per il lavoratore. Alcune delle azioni scelte hanno peggiorato la situazione invece di migliorarla. Riprova e fai attenzione alle azioni che sembrano corrette ma non lo sono!';
+        }
+        // Disabilita tutti i bottoni
+        document.querySelectorAll('.action-btn').forEach(b => b.disabled = true);
+    }
+
+    function handleAction(id) {
+        if (gameOver) return;
+        const action = actions.find(a => a.id === id);
+        if (!action) return;
+        if (uses[id] >= action.maxUses) return;
+
+        uses[id]++;
+        currentTemp = Math.max(TEMP_MIN, Math.min(TEMP_MAX, currentTemp + action.effect));
+
+        updateThermometer(currentTemp);
+        showFeedback(action.feedback);
+        updateButton(id, action);
+
+        setTimeout(() => {
+            if (!checkEnd()) {
+                // nessun fine gioco, continua
+            }
+        }, 300);
+    }
+
+    function updateButton(id, action) {
+        const btn = document.getElementById('btn-' + id);
+        const usesLeft = action.maxUses - uses[id];
+        const usesSpan = btn.querySelector('.uses-left');
+        usesSpan.textContent = usesLeft > 0 ? '×' + usesLeft : '';
+
+        btn.classList.remove('used-1', 'used-2');
+        if (uses[id] === 1) btn.classList.add('used-1');
+        if (uses[id] >= action.maxUses) {
+            btn.classList.add('used-2');
+            btn.disabled = true;
+        }
+    }
+
+    function buildButtons() {
+        const colLeft = document.getElementById('col-left');
+        const colRight = document.getElementById('col-right');
+
+        actions.forEach(action => {
+            const btn = document.createElement('button');
+            btn.className = 'action-btn';
+            btn.id = 'btn-' + action.id;
+            btn.innerHTML = `<span class="btn-icon">${action.icon}</span><span>${action.label}</span><span class="uses-left">×2</span>`;
+            btn.addEventListener('click', () => handleAction(action.id));
+
+            if (action.side === 'left') colLeft.appendChild(btn);
+            else colRight.appendChild(btn);
+        });
+    }
+
+    buildButtons();
+    updateThermometer(currentTemp);
+</script>
+</body>
+</html>
